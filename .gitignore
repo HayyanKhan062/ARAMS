@@ -11,6 +11,7 @@
 .mtj.tmp/
 
 # Package Files #
+!ojdbc11.jar    # <-- Add this line to exclude ONLY this jar from being ignored
 *.jar
 *.war
 *.nar
