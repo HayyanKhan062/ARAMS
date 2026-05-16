@@ -1,0 +1,71 @@
+-- PERSON
+INSERT INTO PERSON VALUES (1, 'Asad',    'Mehmood',  '0300-1234567');
+INSERT INTO PERSON VALUES (2, 'Zainab',  'Siddiqui', '0321-9876543');
+INSERT INTO PERSON VALUES (3, 'Bilal',   'Chaudhry', '0311-4567890');
+INSERT INTO PERSON VALUES (4, 'Hira',    'Nawaz',    '0333-6543210');
+INSERT INTO PERSON VALUES (5, 'Kamran',  'Akhtar',   '0345-1122334');
+
+-- DOCTOR (references PERSON)
+INSERT INTO DOCTOR VALUES (1, 'Veterinary Surgery',  8,  'LIC-VET-001');
+INSERT INTO DOCTOR VALUES (2, 'Animal Dermatology',  5,  'LIC-VET-002');
+
+-- ADOPTER (references PERSON)
+INSERT INTO ADOPTER VALUES (3, 'House 12 Gulberg',  'Lahore',     'Punjab',    '54000', 'bilal.chaudhry@gmail.com');
+INSERT INTO ADOPTER VALUES (4, 'Flat 4 F-8 Markaz', 'Islamabad',  'ICT',       '44000', 'hira.nawaz@outlook.com');
+INSERT INTO ADOPTER VALUES (5, 'Plot 9 DHA Phase 2', 'Karachi',   'Sindh',     '75500', 'kamran.akhtar@yahoo.com');
+
+-- ADMIN
+INSERT INTO ADMIN VALUES (1, 'Shelter Manager', 'admin_rubina',  'pass@123', '0300-0000001', 'rubina@arams.pk');
+INSERT INTO ADMIN VALUES (2, 'Medical Officer',  'admin_tariq',  'pass@456', '0300-0000002', 'tariq@arams.pk');
+
+-- SHELTER
+INSERT INTO SHELTER VALUES (1, 'Lahore Animal Shelter',     'Johar Town, Lahore',         50);
+INSERT INTO SHELTER VALUES (2, 'Islamabad Rescue Center',   'G-11 Markaz, Islamabad',     30);
+INSERT INTO SHELTER VALUES (3, 'Karachi Pet Haven',         'Clifton Block 5, Karachi',   40);
+
+-- SHELTER_MEDICINE
+INSERT INTO SHELTER_MEDICINE VALUES (1, 'Amoxicillin',   100);
+INSERT INTO SHELTER_MEDICINE VALUES (1, 'Ivermectin',     50);
+INSERT INTO SHELTER_MEDICINE VALUES (2, 'Metronidazole',  75);
+INSERT INTO SHELTER_MEDICINE VALUES (3, 'Doxycycline',    60);
+INSERT INTO SHELTER_MEDICINE VALUES (3, 'Rabies Vaccine', 30);
+
+-- ANIMAL
+INSERT INTO ANIMAL VALUES (1, 'Sheru',  'Dog', 'Labrador',      TO_DATE('2024-01-15','YYYY-MM-DD'), 'M', 'Healthy',          'Available', 1);
+INSERT INTO ANIMAL VALUES (2, 'Moti',   'Dog', 'German Shepherd',TO_DATE('2024-03-10','YYYY-MM-DD'), 'M', 'Minor skin rash',  'Available', 1);
+INSERT INTO ANIMAL VALUES (3, 'Mitthu', 'Cat', 'Persian',        TO_DATE('2024-05-22','YYYY-MM-DD'), 'F', 'Recovering',       'Pending',   2);
+INSERT INTO ANIMAL VALUES (4, 'Tota',   'Bird','Parrot',         TO_DATE('2024-07-04','YYYY-MM-DD'), 'M', 'Healthy',          'Available', 3);
+INSERT INTO ANIMAL VALUES (5, 'Guddi',  'Cat', 'Siamese',        TO_DATE('2024-09-18','YYYY-MM-DD'), 'F', 'Mild fever',       'Available', 2);
+
+-- TREATMENT
+INSERT INTO TREATMENT VALUES (1, 1, 1, 'Routine checkup, no issues found',         TO_DATE('2024-02-01','YYYY-MM-DD'), TO_DATE('2024-03-01','YYYY-MM-DD'));
+INSERT INTO TREATMENT VALUES (2, 2, 1, 'Skin rash, prescribed antifungal course',  TO_DATE('2024-04-05','YYYY-MM-DD'), TO_DATE('2024-04-20','YYYY-MM-DD'));
+INSERT INTO TREATMENT VALUES (3, 3, 2, 'Post-rescue recovery, vitamin supplement', TO_DATE('2024-06-01','YYYY-MM-DD'), TO_DATE('2024-06-15','YYYY-MM-DD'));
+INSERT INTO TREATMENT VALUES (4, 5, 2, 'Mild fever, antibiotics prescribed',       TO_DATE('2024-10-01','YYYY-MM-DD'), TO_DATE('2024-10-10','YYYY-MM-DD'));
+INSERT INTO TREATMENT VALUES (5, 4, 1, 'Wing clipping and general examination',    TO_DATE('2024-08-12','YYYY-MM-DD'), NULL);
+
+-- MEDICINE (Weak Entity)
+INSERT INTO MEDICINE VALUES (2, 'Ketoconazole', '200mg', 'Once daily');
+INSERT INTO MEDICINE VALUES (2, 'Ivermectin',   '5ml',   'Weekly');
+INSERT INTO MEDICINE VALUES (3, 'Vitamin B12',  '1ml',   'Twice weekly');
+INSERT INTO MEDICINE VALUES (4, 'Amoxicillin',  '250mg', 'Twice daily');
+INSERT INTO MEDICINE VALUES (4, 'Paracetamol',  '500mg', 'Once daily');
+
+-- VACCINATION
+INSERT INTO VACCINATION VALUES (1, 1, 1, 'Rabies',          TO_DATE('2024-02-01','YYYY-MM-DD'), TO_DATE('2025-02-01','YYYY-MM-DD'));
+INSERT INTO VACCINATION VALUES (2, 2, 1, 'Distemper',        TO_DATE('2024-04-05','YYYY-MM-DD'), TO_DATE('2025-04-05','YYYY-MM-DD'));
+INSERT INTO VACCINATION VALUES (3, 3, 2, 'Feline Parvovirus',TO_DATE('2024-06-01','YYYY-MM-DD'), TO_DATE('2025-06-01','YYYY-MM-DD'));
+INSERT INTO VACCINATION VALUES (4, 5, 2, 'Feline Herpesvirus',TO_DATE('2024-10-01','YYYY-MM-DD'),TO_DATE('2025-10-01','YYYY-MM-DD'));
+INSERT INTO VACCINATION VALUES (5, 4, 1, 'Polyomavirus',     TO_DATE('2024-08-12','YYYY-MM-DD'), TO_DATE('2025-08-12','YYYY-MM-DD'));
+
+-- ADOPTION
+INSERT INTO ADOPTION VALUES (1, 3, 3, 1, TO_DATE('2024-07-01','YYYY-MM-DD'), 'Approved', 5000.00);
+INSERT INTO ADOPTION VALUES (2, 1, 4, 1, TO_DATE('2024-11-15','YYYY-MM-DD'), 'Pending',  3500.00);
+INSERT INTO ADOPTION VALUES (3, 4, 5, 2, TO_DATE('2024-09-20','YYYY-MM-DD'), 'Approved', 2000.00);
+
+-- REPORT
+INSERT INTO REPORT VALUES (1, 1, 1, TO_DATE('2024-02-05','YYYY-MM-DD'), 28.5, NULL,          'Up-to-date', 'Animal is in good health, active and playful');
+INSERT INTO REPORT VALUES (2, 2, 1, TO_DATE('2024-04-10','YYYY-MM-DD'), 32.0, 'Skin Rash',   'Up-to-date', 'Rash improving after antifungal treatment');
+INSERT INTO REPORT VALUES (3, 3, 2, TO_DATE('2024-06-05','YYYY-MM-DD'), 4.2,  NULL,          'Up-to-date', 'Recovery progressing well, eating normally');
+INSERT INTO REPORT VALUES (4, 5, 2, TO_DATE('2024-10-03','YYYY-MM-DD'), 3.8,  'Mild Fever',  'Up-to-date', 'Temperature slightly elevated, antibiotics started');
+INSERT INTO REPORT VALUES (5, 4, 1, TO_DATE('2024-08-15','YYYY-MM-DD'), 0.4,  NULL,          'Up-to-date', 'Bird healthy, feathers in good condition');

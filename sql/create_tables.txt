@@ -1,0 +1,130 @@
+-- PERSON (Superclass)
+CREATE TABLE PERSON (
+    personID   NUMBER PRIMARY KEY,
+    firstName  VARCHAR2(50) NOT NULL,
+    lastName   VARCHAR2(50) NOT NULL,
+    phone      VARCHAR2(20) NOT NULL
+);
+
+-- DOCTOR (Subclass of PERSON)
+CREATE TABLE DOCTOR (
+    doctorID       NUMBER PRIMARY KEY,
+    specialization VARCHAR2(100) NOT NULL,
+    experience     NUMBER CHECK (experience >= 0),
+    licenseNo      VARCHAR2(50) UNIQUE NOT NULL,
+    FOREIGN KEY (doctorID) REFERENCES PERSON(personID)
+);
+
+-- ADOPTER (Subclass of PERSON)
+CREATE TABLE ADOPTER (
+    adopterID  NUMBER PRIMARY KEY,
+    street     VARCHAR2(100) NOT NULL,
+    city       VARCHAR2(50)  NOT NULL,
+    province   VARCHAR2(50),
+    postalCode VARCHAR2(20),
+    email      VARCHAR2(100) UNIQUE,
+    FOREIGN KEY (adopterID) REFERENCES PERSON(personID)
+);
+
+-- ADMIN
+CREATE TABLE ADMIN (
+    adminID   NUMBER PRIMARY KEY,
+    adminRole VARCHAR2(50) NOT NULL,
+    username  VARCHAR2(50) UNIQUE NOT NULL,
+    password  VARCHAR2(100) NOT NULL,
+    phone     VARCHAR2(20),
+    email     VARCHAR2(100)
+);
+
+-- SHELTER
+CREATE TABLE SHELTER (
+    shelterID NUMBER PRIMARY KEY,
+    name      VARCHAR2(100) NOT NULL,
+    location  VARCHAR2(200) NOT NULL,
+    capacity  NUMBER CHECK (capacity > 0) NOT NULL
+);
+
+-- SHELTER_MEDICINE (Multivalued attribute of SHELTER)
+CREATE TABLE SHELTER_MEDICINE (
+    shelterID    NUMBER,
+    medicineName VARCHAR2(100),
+    quantity     NUMBER DEFAULT 0,
+    PRIMARY KEY (shelterID, medicineName),
+    FOREIGN KEY (shelterID) REFERENCES SHELTER(shelterID)
+);
+
+-- ANIMAL
+CREATE TABLE ANIMAL (
+    animalID       NUMBER PRIMARY KEY,
+    name           VARCHAR2(50)  NOT NULL,
+    species        VARCHAR2(50)  NOT NULL,
+    breed          VARCHAR2(50),
+    rescueDate     DATE          NOT NULL,
+    gender         CHAR(1)       CHECK (gender IN ('M', 'F', 'U')),
+    healthStatus   VARCHAR2(200),
+    adoptionStatus VARCHAR2(20)  DEFAULT 'Available',
+    shelterID      NUMBER,
+    FOREIGN KEY (shelterID) REFERENCES SHELTER(shelterID)
+);
+
+-- TREATMENT
+CREATE TABLE TREATMENT (
+    treatmentID   NUMBER PRIMARY KEY,
+    animalID      NUMBER NOT NULL,
+    doctorID      NUMBER NOT NULL,
+    diagnosis     VARCHAR2(500) NOT NULL,
+    treatmentDate DATE          NOT NULL,
+    followUpDate  DATE,
+    FOREIGN KEY (animalID)  REFERENCES ANIMAL(animalID),
+    FOREIGN KEY (doctorID)  REFERENCES DOCTOR(doctorID)
+);
+
+-- MEDICINE (Weak Entity — depends on TREATMENT)
+CREATE TABLE MEDICINE (
+    treatmentID  NUMBER,
+    medicineName VARCHAR2(100),
+    dosage       VARCHAR2(50),
+    frequency    VARCHAR2(50),
+    PRIMARY KEY (treatmentID, medicineName),
+    FOREIGN KEY (treatmentID) REFERENCES TREATMENT(treatmentID) ON DELETE CASCADE
+);
+
+-- VACCINATION
+CREATE TABLE VACCINATION (
+    vaccinationID NUMBER PRIMARY KEY,
+    animalID      NUMBER NOT NULL,
+    doctorID      NUMBER,
+    vaccineName   VARCHAR2(100) NOT NULL,
+    dateGiven     DATE          NOT NULL,
+    nextDue       DATE,
+    FOREIGN KEY (animalID)  REFERENCES ANIMAL(animalID),
+    FOREIGN KEY (doctorID)  REFERENCES DOCTOR(doctorID)
+);
+
+-- ADOPTION
+CREATE TABLE ADOPTION (
+    adoptionID   NUMBER PRIMARY KEY,
+    animalID     NUMBER UNIQUE NOT NULL,
+    adopterID    NUMBER        NOT NULL,
+    adminID      NUMBER,
+    adoptionDate DATE          NOT NULL,
+    status       VARCHAR2(30)  DEFAULT 'Pending',
+    fee          NUMBER(8,2)   DEFAULT 0.00,
+    FOREIGN KEY (animalID)  REFERENCES ANIMAL(animalID),
+    FOREIGN KEY (adopterID) REFERENCES ADOPTER(adopterID),
+    FOREIGN KEY (adminID)   REFERENCES ADMIN(adminID)
+);
+
+-- REPORT
+CREATE TABLE REPORT (
+    reportID          NUMBER PRIMARY KEY,
+    animalID          NUMBER NOT NULL,
+    adminID           NUMBER,
+    reportDate        DATE   NOT NULL,
+    weight            NUMBER(5,2),
+    disease           VARCHAR2(200),
+    vaccinationStatus VARCHAR2(50),
+    comments          CLOB,
+    FOREIGN KEY (animalID) REFERENCES ANIMAL(animalID),
+    FOREIGN KEY (adminID)  REFERENCES ADMIN(adminID)
+);
