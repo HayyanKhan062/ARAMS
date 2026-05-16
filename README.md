@@ -33,20 +33,20 @@ REPORT(reportID, animalID, reportDate, notes)
 
 
 ## Project Structure
-ARAMS/
-├── src/
-│ ├── console/
-│ ├── gui/
-│ ├── db/
-│ └── models/
-├── lib/
-│ └── ojdbc11.jar
-├── sql/
-│ ├── create_tables.sql
-│ └── insert_data.sql
-├── screenshots/
-├── run.bat
-└── README.md
+ARAMS/  
+├── src/  
+│ ├── console/  
+│ ├── gui/  
+│ ├── db/  
+│ └── models/  
+├── lib/  
+│ └── ojdbc11.jar  
+├── sql/  
+│ ├── create_tables.sql  
+│ └── insert_data.sql  
+├── screenshots/  
+├── run.bat  
+└── README.md  
 
 
 ## Setup
