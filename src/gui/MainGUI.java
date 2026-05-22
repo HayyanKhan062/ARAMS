@@ -18,9 +18,9 @@ public class MainGUI extends JFrame {
     private static final Color BG_CARD      = new Color(38,  38,  42);
     private static final Color BG_FIELD     = new Color(50,  50,  55);
     private static final Color ACCENT       = new Color(99,  102, 241);
-    private static final Color ACCENT_HOVER = new Color(129, 132, 255);
     private static final Color DANGER       = new Color(239, 68,  68);
     private static final Color SUCCESS      = new Color(34,  197, 94);
+    private static final Color WARNING      = new Color(234, 179, 8);
     private static final Color TEXT_PRIMARY = new Color(245, 245, 245);
     private static final Color TEXT_MUTED   = new Color(160, 160, 170);
     private static final Color BORDER_COLOR = new Color(60,  60,  67);
@@ -31,14 +31,28 @@ public class MainGUI extends JFrame {
     private static final Font FONT_BODY   = new Font("Segoe UI", Font.PLAIN, 13);
     private static final Font FONT_SMALL  = new Font("Segoe UI", Font.PLAIN, 11);
     private static final Font FONT_BTN    = new Font("Segoe UI", Font.BOLD,  12);
+    private static final Font FONT_STAT   = new Font("Segoe UI", Font.BOLD,  32);
+    private static final Font FONT_STAT_L = new Font("Segoe UI", Font.PLAIN, 12);
 
-    // ── Layout
+    // ── State
     private JPanel     sidebarPanel;
     private JPanel     contentPanel;
     private CardLayout cardLayout;
     private JLabel     statusLabel;
-
     private Connection con;
+
+    // ── Dashboard stat labels (kept as fields so we can refresh them)
+    private JLabel statPersons;
+    private JLabel statDoctors;
+    private JLabel statAdopters;
+    private JLabel statAdmins;
+    private JLabel statAnimals;
+    private JLabel statAvailable;
+    private JLabel statAdopted;
+    private JLabel statShelters;
+
+    // ── Dashboard recent-animals model (kept to refresh)
+    private DefaultTableModel dashRecentModel;
 
     // ══════════════════════════════════════════════
     //  CONSTRUCTOR
@@ -46,10 +60,10 @@ public class MainGUI extends JFrame {
     public MainGUI() {
         con = OracleConnection.getConnection();
 
-        setTitle("ARAMS — Animal Rescue & Adoption Management System");
+        setTitle("ARAMS  Animal Rescue & Adoption Management System");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1280, 780);
-        setMinimumSize(new Dimension(1100, 650));
+        setMinimumSize(new Dimension(1000, 620));
         setLocationRelativeTo(null);
         getContentPane().setBackground(BG_DARK);
         setLayout(new BorderLayout());
@@ -66,15 +80,15 @@ public class MainGUI extends JFrame {
     private void buildTopBar() {
         JPanel top = new JPanel(new BorderLayout());
         top.setBackground(BG_PANEL);
-        top.setPreferredSize(new Dimension(0, 56));
+        top.setPreferredSize(new Dimension(0, 54));
         top.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_COLOR));
 
-        JLabel logo = new JLabel("  ARAMS");
-        logo.setFont(FONT_TITLE);
+        JLabel logo = new JLabel("   ARAMS");
+        logo.setFont(new Font("Segoe UI", Font.BOLD, 20));
         logo.setForeground(ACCENT);
         top.add(logo, BorderLayout.WEST);
 
-        JLabel sub = new JLabel("Animal Rescue & Adoption Management System  ");
+        JLabel sub = new JLabel("Animal Rescue & Adoption Management System   ");
         sub.setFont(FONT_SMALL);
         sub.setForeground(TEXT_MUTED);
         top.add(sub, BorderLayout.EAST);
@@ -89,18 +103,23 @@ public class MainGUI extends JFrame {
         sidebarPanel = new JPanel();
         sidebarPanel.setLayout(new BoxLayout(sidebarPanel, BoxLayout.Y_AXIS));
         sidebarPanel.setBackground(BG_PANEL);
-        sidebarPanel.setPreferredSize(new Dimension(210, 0));
+        sidebarPanel.setPreferredSize(new Dimension(200, 0));
         sidebarPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, BORDER_COLOR));
 
         sidebarPanel.add(Box.createVerticalStrut(20));
+        sidebarPanel.add(sidebarLabel("OVERVIEW"));
+        sidebarPanel.add(Box.createVerticalStrut(4));
+        sidebarPanel.add(sidebarBtn("Dashboard", "DASHBOARD"));
+
+        sidebarPanel.add(Box.createVerticalStrut(16));
         sidebarPanel.add(sidebarLabel("MANAGE"));
-        sidebarPanel.add(Box.createVerticalStrut(6));
-        sidebarPanel.add(sidebarBtn(" Persons",  "PERSON"));
-        sidebarPanel.add(sidebarBtn(" Doctors",  "DOCTOR"));
-        sidebarPanel.add(sidebarBtn(" Adopters", "ADOPTER"));
-        sidebarPanel.add(sidebarBtn(" Admins",   "ADMIN"));
-        sidebarPanel.add(sidebarBtn(" Shelters", "SHELTER"));
-        sidebarPanel.add(sidebarBtn(" Animals",  "ANIMAL"));
+        sidebarPanel.add(Box.createVerticalStrut(4));
+        sidebarPanel.add(sidebarBtn("Persons",  "PERSON"));
+        sidebarPanel.add(sidebarBtn("Doctors",  "DOCTOR"));
+        sidebarPanel.add(sidebarBtn("Adopters", "ADOPTER"));
+        sidebarPanel.add(sidebarBtn("Admins",   "ADMIN"));
+        sidebarPanel.add(sidebarBtn("Shelters", "SHELTER"));
+        sidebarPanel.add(sidebarBtn("Animals",  "ANIMAL"));
         sidebarPanel.add(Box.createVerticalGlue());
 
         add(sidebarPanel, BorderLayout.WEST);
@@ -111,7 +130,7 @@ public class MainGUI extends JFrame {
         lbl.setFont(FONT_SMALL);
         lbl.setForeground(TEXT_MUTED);
         lbl.setAlignmentX(Component.LEFT_ALIGNMENT);
-        lbl.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+        lbl.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
         return lbl;
     }
 
@@ -120,9 +139,9 @@ public class MainGUI extends JFrame {
         btn.setFont(FONT_BTN);
         btn.setForeground(TEXT_PRIMARY);
         btn.setBackground(BG_PANEL);
-        btn.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
+        btn.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
         btn.setAlignmentX(Component.LEFT_ALIGNMENT);
-        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.setFocusPainted(false);
         btn.setHorizontalAlignment(SwingConstants.LEFT);
@@ -141,22 +160,22 @@ public class MainGUI extends JFrame {
     }
 
     // ══════════════════════════════════════════════
-    //  CONTENT AREA (CardLayout)
+    //  CONTENT
     // ══════════════════════════════════════════════
     private void buildContent() {
         cardLayout   = new CardLayout();
         contentPanel = new JPanel(cardLayout);
         contentPanel.setBackground(BG_DARK);
 
-        contentPanel.add(buildWelcomePanel(), "WELCOME");
-        contentPanel.add(buildPersonPanel(),  "PERSON");
-        contentPanel.add(buildDoctorPanel(),  "DOCTOR");
-        contentPanel.add(buildAdopterPanel(), "ADOPTER");
-        contentPanel.add(buildAdminPanel(),   "ADMIN");
-        contentPanel.add(buildShelterPanel(), "SHELTER");
-        contentPanel.add(buildAnimalPanel(),  "ANIMAL");
+        contentPanel.add(buildDashboardPanel(), "DASHBOARD");
+        contentPanel.add(buildPersonPanel(),    "PERSON");
+        contentPanel.add(buildDoctorPanel(),    "DOCTOR");
+        contentPanel.add(buildAdopterPanel(),   "ADOPTER");
+        contentPanel.add(buildAdminPanel(),     "ADMIN");
+        contentPanel.add(buildShelterPanel(),   "SHELTER");
+        contentPanel.add(buildAnimalPanel(),    "ANIMAL");
 
-        cardLayout.show(contentPanel, "WELCOME");
+        cardLayout.show(contentPanel, "DASHBOARD");
         add(contentPanel, BorderLayout.CENTER);
     }
 
@@ -166,7 +185,7 @@ public class MainGUI extends JFrame {
     private void buildStatusBar() {
         JPanel bar = new JPanel(new BorderLayout());
         bar.setBackground(BG_PANEL);
-        bar.setPreferredSize(new Dimension(0, 30));
+        bar.setPreferredSize(new Dimension(0, 28));
         bar.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, BORDER_COLOR));
 
         statusLabel = new JLabel("  Ready");
@@ -174,7 +193,7 @@ public class MainGUI extends JFrame {
         statusLabel.setForeground(TEXT_MUTED);
         bar.add(statusLabel, BorderLayout.WEST);
 
-        JLabel conn = new JLabel(con != null ? "● Connected  " : "● Disconnected  ");
+        JLabel conn = new JLabel(con != null ? "  Connected  " : "  Disconnected  ");
         conn.setFont(FONT_SMALL);
         conn.setForeground(con != null ? SUCCESS : DANGER);
         bar.add(conn, BorderLayout.EAST);
@@ -187,205 +206,258 @@ public class MainGUI extends JFrame {
     }
 
     // ══════════════════════════════════════════════
-    //  WELCOME PANEL
+    //  DASHBOARD
     // ══════════════════════════════════════════════
-    private JPanel buildWelcomePanel() {
-        JPanel p = new JPanel(new GridBagLayout());
-        p.setBackground(BG_DARK);
-
-        JPanel card = new JPanel();
-        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBackground(BG_CARD);
-        card.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(BORDER_COLOR, 1),
-            BorderFactory.createEmptyBorder(50, 70, 50, 70)
-        ));
-
-        JLabel icon = new JLabel("🐾", SwingConstants.CENTER);
-        icon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 64));
-        icon.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        JLabel title = new JLabel("Welcome to ARAMS", SwingConstants.CENTER);
-        title.setFont(new Font("Segoe UI", Font.BOLD, 28));
-        title.setForeground(TEXT_PRIMARY);
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        JLabel sub = new JLabel("Select a section from the sidebar to get started.", SwingConstants.CENTER);
-        sub.setFont(FONT_BODY);
-        sub.setForeground(TEXT_MUTED);
-        sub.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        card.add(icon);
-        card.add(Box.createVerticalStrut(16));
-        card.add(title);
-        card.add(Box.createVerticalStrut(10));
-        card.add(sub);
-
-        p.add(card);
-        return p;
-    }
-
-    // ══════════════════════════════════════════════
-    //  GENERIC PANEL BUILDER
-    // ══════════════════════════════════════════════
-    private JPanel buildSectionPanel(String title, String[] columns,
-                                     JPanel formPanel,
-                                     ActionListener onInsert,
-                                     ActionListener onUpdate,
-                                     ActionListener onDelete,
-                                     ActionListener onRefresh,
-                                     JTable table) {
-
+    private JPanel buildDashboardPanel() {
         JPanel root = new JPanel(new BorderLayout(0, 0));
         root.setBackground(BG_DARK);
 
-        // ── Header
+        // Header
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(BG_DARK);
-        header.setBorder(BorderFactory.createEmptyBorder(24, 24, 12, 24));
+        header.setBorder(BorderFactory.createEmptyBorder(22, 24, 14, 24));
+        JLabel ttl = new JLabel("Dashboard");
+        ttl.setFont(FONT_TITLE);
+        ttl.setForeground(TEXT_PRIMARY);
+        header.add(ttl, BorderLayout.WEST);
+        root.add(header, BorderLayout.NORTH);
 
-        JLabel ttl = new JLabel(title);
+        // ── Stat cards grid — uses GridLayout so cards always stretch to fill
+        JPanel grid = new JPanel(new GridLayout(2, 4, 14, 14));
+        grid.setBackground(BG_DARK);
+        grid.setBorder(BorderFactory.createEmptyBorder(0, 24, 16, 24));
+
+        statPersons   = new JLabel("0"); statPersons.setFont(FONT_STAT);
+        statDoctors   = new JLabel("0"); statDoctors.setFont(FONT_STAT);
+        statAdopters  = new JLabel("0"); statAdopters.setFont(FONT_STAT);
+        statAdmins    = new JLabel("0"); statAdmins.setFont(FONT_STAT);
+        statAnimals   = new JLabel("0"); statAnimals.setFont(FONT_STAT);
+        statAvailable = new JLabel("0"); statAvailable.setFont(FONT_STAT);
+        statAdopted   = new JLabel("0"); statAdopted.setFont(FONT_STAT);
+        statShelters  = new JLabel("0"); statShelters.setFont(FONT_STAT);
+
+        grid.add(buildStatCard("Total Persons",   statPersons,   ACCENT));
+        grid.add(buildStatCard("Doctors",         statDoctors,   new Color(168, 85,  247)));
+        grid.add(buildStatCard("Adopters",        statAdopters,  new Color(236, 72,  153)));
+        grid.add(buildStatCard("Admins",          statAdmins,    WARNING));
+        grid.add(buildStatCard("Total Animals",   statAnimals,   new Color(20,  184, 166)));
+        grid.add(buildStatCard("Available",       statAvailable, SUCCESS));
+        grid.add(buildStatCard("Adopted",         statAdopted,   ACCENT));
+        grid.add(buildStatCard("Shelters",        statShelters,  new Color(249, 115, 22)));
+
+        root.add(grid, BorderLayout.CENTER);
+
+        // ── Recent animals table
+        JPanel bottomWrapper = new JPanel(new BorderLayout());
+        bottomWrapper.setBackground(BG_DARK);
+        bottomWrapper.setBorder(BorderFactory.createEmptyBorder(0, 24, 24, 24));
+
+        JLabel recentLbl = new JLabel("Recently Rescued Animals");
+        recentLbl.setFont(FONT_HEADER);
+        recentLbl.setForeground(TEXT_MUTED);
+        recentLbl.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+        bottomWrapper.add(recentLbl, BorderLayout.NORTH);
+
+        String[] cols = {"ID", "Name", "Species", "Breed", "Rescue Date", "Status", "Shelter"};
+        dashRecentModel = new DefaultTableModel(cols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
+        JTable recentTable = new JTable(dashRecentModel);
+        styleTable(recentTable);
+
+        JScrollPane scroll = new JScrollPane(recentTable);
+        scroll.setBackground(BG_CARD);
+        scroll.getViewport().setBackground(BG_CARD);
+        scroll.setBorder(BorderFactory.createLineBorder(BORDER_COLOR));
+        bottomWrapper.add(scroll, BorderLayout.CENTER);
+
+        root.add(bottomWrapper, BorderLayout.SOUTH);
+
+        // Initial load
+        refreshDashboard();
+
+        return root;
+    }
+
+    // Build one stat card with a pre-created label
+    private JPanel buildStatCard(String label, JLabel valueLabel, Color accent) {
+        JPanel card = new JPanel(new BorderLayout(0, 6));
+        card.setBackground(BG_CARD);
+        card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(0, 4, 0, 0, accent),
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER_COLOR, 1),
+                BorderFactory.createEmptyBorder(14, 14, 14, 14)
+            )
+        ));
+
+        JLabel lbl = new JLabel(label);
+        lbl.setFont(FONT_STAT_L);
+        lbl.setForeground(TEXT_MUTED);
+
+        valueLabel.setForeground(accent);
+
+        card.add(lbl,        BorderLayout.NORTH);
+        card.add(valueLabel, BorderLayout.CENTER);
+        return card;
+    }
+
+    // Called after every insert / update / delete across ALL panels
+    private void refreshDashboard() {
+        statPersons.setText(  String.valueOf(countQuery("SELECT COUNT(*) FROM PERSON")));
+        statDoctors.setText(  String.valueOf(countQuery("SELECT COUNT(*) FROM DOCTOR")));
+        statAdopters.setText( String.valueOf(countQuery("SELECT COUNT(*) FROM ADOPTER")));
+        statAdmins.setText(   String.valueOf(countQuery("SELECT COUNT(*) FROM ADMIN")));
+        statAnimals.setText(  String.valueOf(countQuery("SELECT COUNT(*) FROM ANIMAL")));
+        statAvailable.setText(String.valueOf(countQuery("SELECT COUNT(*) FROM ANIMAL WHERE adoptionStatus='Available'")));
+        statAdopted.setText(  String.valueOf(countQuery("SELECT COUNT(*) FROM ANIMAL WHERE adoptionStatus='Adopted'")));
+        statShelters.setText( String.valueOf(countQuery("SELECT COUNT(*) FROM SHELTER")));
+
+        dashRecentModel.setRowCount(0);
+        try (Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(
+                 "SELECT A.animalID, A.name, A.species, A.breed, A.rescueDate, " +
+                 "A.adoptionStatus, S.name AS shelterName " +
+                 "FROM ANIMAL A JOIN SHELTER S ON A.shelterID = S.shelterID " +
+                 "ORDER BY A.rescueDate DESC")) {
+            while (rs.next())
+                dashRecentModel.addRow(new Object[]{
+                    rs.getInt("animalID"),
+                    rs.getString("name"),
+                    rs.getString("species"),
+                    rs.getString("breed"),
+                    rs.getDate("rescueDate"),
+                    rs.getString("adoptionStatus"),
+                    rs.getString("shelterName")
+                });
+        } catch (SQLException e) { /* silent */ }
+    }
+
+    private int countQuery(String sql) {
+        try (Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            if (rs.next()) return rs.getInt(1);
+        } catch (SQLException e) { /* ignore */ }
+        return 0;
+    }
+
+    // ══════════════════════════════════════════════
+    //  PERSON PANEL  (read-only)
+    // ══════════════════════════════════════════════
+    private DefaultTableModel personTableModel;
+
+    private JPanel buildPersonPanel() {
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(BG_DARK);
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(BG_DARK);
+        header.setBorder(BorderFactory.createEmptyBorder(22, 24, 12, 24));
+
+        JLabel ttl = new JLabel("Persons");
         ttl.setFont(FONT_TITLE);
         ttl.setForeground(TEXT_PRIMARY);
         header.add(ttl, BorderLayout.WEST);
 
-        JButton refreshBtn = accentBtn(" Refresh", ACCENT);
-        refreshBtn.addActionListener(onRefresh);
-        header.add(refreshBtn, BorderLayout.EAST);
+        JLabel note = new JLabel("Read-only  —  manage via Doctors or Adopters   ");
+        note.setFont(FONT_SMALL);
+        note.setForeground(TEXT_MUTED);
+        header.add(note, BorderLayout.EAST);
         root.add(header, BorderLayout.NORTH);
 
-        // ── Table
+        String[] cols = {"Person ID", "First Name", "Last Name", "Phone", "Role"};
+        personTableModel = new DefaultTableModel(cols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
+        JTable table = new JTable(personTableModel);
         styleTable(table);
+
+        // Colour the Role column
+        table.getColumnModel().getColumn(4).setCellRenderer(new DefaultTableCellRenderer() {
+            public Component getTableCellRendererComponent(JTable t, Object val,
+                    boolean sel, boolean foc, int row, int col) {
+                super.getTableCellRendererComponent(t, val, sel, foc, row, col);
+                String role = val != null ? val.toString() : "";
+                setForeground(role.equals("Doctor")
+                    ? new Color(168, 85, 247)
+                    : new Color(236, 72, 153));
+                setBackground(sel ? new Color(99, 102, 241, 80)
+                                  : row % 2 == 0 ? BG_CARD : new Color(44, 44, 48));
+                setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+                return this;
+            }
+        });
+
+        refreshPersonTable();
+
         JScrollPane scroll = new JScrollPane(table);
         scroll.setBackground(BG_CARD);
         scroll.getViewport().setBackground(BG_CARD);
         scroll.setBorder(BorderFactory.createLineBorder(BORDER_COLOR));
 
-        JPanel tableWrapper = new JPanel(new BorderLayout());
-        tableWrapper.setBackground(BG_DARK);
-        tableWrapper.setBorder(BorderFactory.createEmptyBorder(0, 24, 12, 24));
-        tableWrapper.add(scroll);
-        root.add(tableWrapper, BorderLayout.CENTER);
-
-        // ── Form + Buttons
-        JPanel bottom = new JPanel(new BorderLayout(16, 0));
-        bottom.setBackground(BG_DARK);
-        bottom.setBorder(BorderFactory.createEmptyBorder(0, 24, 24, 24));
-
-        formPanel.setBackground(BG_CARD);
-        formPanel.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(BORDER_COLOR),
-            BorderFactory.createEmptyBorder(16, 16, 16, 16)
-        ));
-        bottom.add(formPanel, BorderLayout.CENTER);
-
-        // Buttons
-        JPanel btnPanel = new JPanel(new GridLayout(3, 1, 0, 10));
-        btnPanel.setBackground(BG_DARK);
-
-        JButton insBtn = accentBtn(" Insert", SUCCESS);
-        JButton updBtn = accentBtn(" Update", ACCENT);
-        JButton delBtn = accentBtn(" Delete", DANGER);
-
-        insBtn.addActionListener(onInsert);
-        updBtn.addActionListener(onUpdate);
-        delBtn.addActionListener(onDelete);
-
-        btnPanel.add(insBtn);
-        btnPanel.add(updBtn);
-        btnPanel.add(delBtn);
-
-        bottom.add(btnPanel, BorderLayout.EAST);
-        root.add(bottom, BorderLayout.SOUTH);
+        JPanel wrap = new JPanel(new BorderLayout());
+        wrap.setBackground(BG_DARK);
+        wrap.setBorder(BorderFactory.createEmptyBorder(0, 24, 24, 24));
+        wrap.add(scroll);
+        root.add(wrap, BorderLayout.CENTER);
 
         return root;
     }
 
-    // ══════════════════════════════════════════════
-    //  PERSON PANEL
-    // ══════════════════════════════════════════════
-    private JPanel buildPersonPanel() {
-        String[] cols = {"Person ID", "First Name", "Last Name", "Phone"};
-        DefaultTableModel model = new DefaultTableModel(cols, 0);
-        JTable table = new JTable(model);
-
-        JTextField fID = styledField("e.g. 10");
-        JTextField fFN = styledField("First Name");
-        JTextField fLN = styledField("Last Name");
-        JTextField fPH = styledField("Phone");
-
-        JPanel form = new JPanel(new GridLayout(2, 4, 10, 10));
-        form.add(labeledField("Person ID",  fID));
-        form.add(labeledField("First Name", fFN));
-        form.add(labeledField("Last Name",  fLN));
-        form.add(labeledField("Phone",      fPH));
-
-        Runnable refresh = () -> {
-            model.setRowCount(0);
-            try (Statement st = con.createStatement();
-                 ResultSet rs = st.executeQuery("SELECT * FROM PERSON")) {
-                while (rs.next())
-                    model.addRow(new Object[]{
-                        rs.getInt("personID"),
-                        rs.getString("firstName"),
-                        rs.getString("lastName"),
-                        rs.getString("phone")
-                    });
-            } catch (SQLException e) { showError(e.getMessage()); }
-        };
-
-        refresh.run();
-
-        // Row click → fill form
-        table.getSelectionModel().addListSelectionListener(e -> {
-            int row = table.getSelectedRow();
-            if (row >= 0) {
-                fID.setText(model.getValueAt(row, 0).toString());
-                fFN.setText(model.getValueAt(row, 1).toString());
-                fLN.setText(model.getValueAt(row, 2).toString());
-                fPH.setText(model.getValueAt(row, 3).toString());
-            }
-        });
-
-        return buildSectionPanel(" Persons", cols, form,
-            e -> { Person.insert(con, parseInt(fID), fFN.getText(), fLN.getText(), fPH.getText()); refresh.run(); setStatus("Person inserted."); },
-            e -> { Person.update(con, parseInt(fID), fFN.getText(), fLN.getText(), fPH.getText()); refresh.run(); setStatus("Person updated."); },
-            e -> { Person.delete(con, parseInt(fID)); refresh.run(); setStatus("Person deleted."); },
-            e -> { refresh.run(); setStatus("Refreshed."); },
-            table
-        );
+    private void refreshPersonTable() {
+        if (personTableModel == null) return;
+        personTableModel.setRowCount(0);
+        String sql =
+            "SELECT P.personID, P.firstName, P.lastName, P.phone, 'Doctor' AS role " +
+            "FROM PERSON P JOIN DOCTOR D ON P.personID = D.doctorID " +
+            "UNION ALL " +
+            "SELECT P.personID, P.firstName, P.lastName, P.phone, 'Adopter' AS role " +
+            "FROM PERSON P JOIN ADOPTER A ON P.personID = A.adopterID " +
+            "ORDER BY 1";
+        try (Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next())
+                personTableModel.addRow(new Object[]{
+                    rs.getInt("personID"),
+                    rs.getString("firstName"),
+                    rs.getString("lastName"),
+                    rs.getString("phone"),
+                    rs.getString("role")
+                });
+        } catch (SQLException e) { showError(e.getMessage()); }
     }
 
     // ══════════════════════════════════════════════
     //  DOCTOR PANEL
     // ══════════════════════════════════════════════
     private JPanel buildDoctorPanel() {
-        String[] cols = {"ID", "First Name", "Last Name", "Phone", "Specialization", "Exp (yrs)", "License No"};
-        DefaultTableModel model = new DefaultTableModel(cols, 0);
+        String[] cols = {"ID", "First Name", "Last Name", "Phone",
+                         "Specialization", "Exp (yrs)", "License No"};
+        DefaultTableModel model = new DefaultTableModel(cols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
         JTable table = new JTable(model);
 
-        JTextField fID  = styledField("e.g. 1");
+        JLabel autoIdLabel = new JLabel("—");
+        autoIdLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        autoIdLabel.setForeground(ACCENT);
+
         JTextField fFN  = styledField("First Name");
         JTextField fLN  = styledField("Last Name");
         JTextField fPH  = styledField("Phone");
         JTextField fSP  = styledField("Specialization");
-        JTextField fEXP = styledField("Years");
+        JTextField fEXP = styledField("e.g. 5");
         JTextField fLIC = styledField("License No");
 
-        JPanel form = new JPanel(new GridLayout(2, 4, 10, 10));
-        form.add(labeledField("Person ID",      fID));
-        form.add(labeledField("First Name",     fFN));
-        form.add(labeledField("Last Name",      fLN));
-        form.add(labeledField("Phone",          fPH));
-        form.add(labeledField("Specialization", fSP));
-        form.add(labeledField("Experience",     fEXP));
-        form.add(labeledField("License No",     fLIC));
+        int[] selectedID = {-1};
 
         Runnable refresh = () -> {
             model.setRowCount(0);
-            String sql = "SELECT P.personID, P.firstName, P.lastName, P.phone, " +
-                         "D.specialization, D.experience, D.licenseNo " +
-                         "FROM PERSON P JOIN DOCTOR D ON P.personID = D.doctorID";
+            String sql =
+                "SELECT P.personID, P.firstName, P.lastName, P.phone, " +
+                "D.specialization, D.experience, D.licenseNo " +
+                "FROM PERSON P JOIN DOCTOR D ON P.personID = D.doctorID " +
+                "ORDER BY P.personID";
             try (Statement st = con.createStatement();
                  ResultSet rs = st.executeQuery(sql)) {
                 while (rs.next())
@@ -399,6 +471,8 @@ public class MainGUI extends JFrame {
                         rs.getString("licenseNo")
                     });
             } catch (SQLException e) { showError(e.getMessage()); }
+            autoIdLabel.setText(String.valueOf(getNextPersonID()));
+            selectedID[0] = -1;
         };
 
         refresh.run();
@@ -406,7 +480,8 @@ public class MainGUI extends JFrame {
         table.getSelectionModel().addListSelectionListener(e -> {
             int row = table.getSelectedRow();
             if (row >= 0) {
-                fID.setText(model.getValueAt(row, 0).toString());
+                selectedID[0] = Integer.parseInt(model.getValueAt(row, 0).toString());
+                autoIdLabel.setText("ID: " + selectedID[0]);
                 fFN.setText(model.getValueAt(row, 1).toString());
                 fLN.setText(model.getValueAt(row, 2).toString());
                 fPH.setText(model.getValueAt(row, 3).toString());
@@ -416,12 +491,49 @@ public class MainGUI extends JFrame {
             }
         });
 
-        return buildSectionPanel(" Doctors", cols, form,
-            e -> { Doctor.insert(con, parseInt(fID), fFN.getText(), fLN.getText(), fPH.getText(), fSP.getText(), parseInt(fEXP), fLIC.getText()); refresh.run(); setStatus("Doctor inserted."); },
-            e -> { Doctor.update(con, parseInt(fID), fFN.getText(), fLN.getText(), fPH.getText(), fSP.getText(), parseInt(fEXP), fLIC.getText()); refresh.run(); setStatus("Doctor updated."); },
-            e -> { Doctor.delete(con, parseInt(fID)); refresh.run(); setStatus("Doctor deleted."); },
-            e -> { refresh.run(); setStatus("Refreshed."); },
-            table
+        Runnable clearForm = () -> {
+            fFN.setText(""); fLN.setText(""); fPH.setText("");
+            fSP.setText(""); fEXP.setText(""); fLIC.setText("");
+            selectedID[0] = -1;
+            autoIdLabel.setText(String.valueOf(getNextPersonID()));
+            table.clearSelection();
+        };
+
+        JPanel form = buildForm(new String[]{
+            "Auto Person ID", "First Name", "Last Name",
+            "Phone", "Specialization", "Experience (yrs)", "License No"
+        }, new JComponent[]{
+            autoIdLabel, fFN, fLN, fPH, fSP, fEXP, fLIC
+        }, 3, 3);
+
+        return buildCrudPanel("Doctors", cols, form, table,
+            e -> {
+                int newID = getNextPersonID();
+                Doctor.insert(con, newID, fFN.getText(), fLN.getText(),
+                              fPH.getText(), fSP.getText(),
+                              parseInt(fEXP), fLIC.getText());
+                refresh.run(); clearForm.run();
+                refreshDashboard(); refreshPersonTable();
+                setStatus("Doctor inserted — ID: " + newID);
+            },
+            e -> {
+                if (selectedID[0] == -1) { showError("Select a row to update."); return; }
+                Doctor.update(con, selectedID[0], fFN.getText(), fLN.getText(),
+                              fPH.getText(), fSP.getText(),
+                              parseInt(fEXP), fLIC.getText());
+                refresh.run(); clearForm.run();
+                refreshDashboard(); refreshPersonTable();
+                setStatus("Doctor updated.");
+            },
+            e -> {
+                if (selectedID[0] == -1) { showError("Select a row to delete."); return; }
+                if (confirmDelete("Doctor", selectedID[0])) {
+                    Doctor.delete(con, selectedID[0]);
+                    refresh.run(); clearForm.run();
+                    refreshDashboard(); refreshPersonTable();
+                    setStatus("Doctor deleted.");
+                }
+            }
         );
     }
 
@@ -429,11 +541,17 @@ public class MainGUI extends JFrame {
     //  ADOPTER PANEL
     // ══════════════════════════════════════════════
     private JPanel buildAdopterPanel() {
-        String[] cols = {"ID", "First Name", "Last Name", "Phone", "Street", "City", "Province", "Postal", "Email"};
-        DefaultTableModel model = new DefaultTableModel(cols, 0);
+        String[] cols = {"ID", "First Name", "Last Name", "Phone",
+                         "Street", "City", "Province", "Postal", "Email"};
+        DefaultTableModel model = new DefaultTableModel(cols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
         JTable table = new JTable(model);
 
-        JTextField fID = styledField("e.g. 3");
+        JLabel autoIdLabel = new JLabel("—");
+        autoIdLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        autoIdLabel.setForeground(ACCENT);
+
         JTextField fFN = styledField("First Name");
         JTextField fLN = styledField("Last Name");
         JTextField fPH = styledField("Phone");
@@ -443,22 +561,15 @@ public class MainGUI extends JFrame {
         JTextField fPC = styledField("Postal Code");
         JTextField fEM = styledField("Email");
 
-        JPanel form = new JPanel(new GridLayout(3, 3, 10, 10));
-        form.add(labeledField("Person ID",   fID));
-        form.add(labeledField("First Name",  fFN));
-        form.add(labeledField("Last Name",   fLN));
-        form.add(labeledField("Phone",       fPH));
-        form.add(labeledField("Street",      fST));
-        form.add(labeledField("City",        fCI));
-        form.add(labeledField("Province",    fPR));
-        form.add(labeledField("Postal Code", fPC));
-        form.add(labeledField("Email",       fEM));
+        int[] selectedID = {-1};
 
         Runnable refresh = () -> {
             model.setRowCount(0);
-            String sql = "SELECT P.personID, P.firstName, P.lastName, P.phone, " +
-                         "A.street, A.city, A.province, A.postalCode, A.email " +
-                         "FROM PERSON P JOIN ADOPTER A ON P.personID = A.adopterID";
+            String sql =
+                "SELECT P.personID, P.firstName, P.lastName, P.phone, " +
+                "A.street, A.city, A.province, A.postalCode, A.email " +
+                "FROM PERSON P JOIN ADOPTER A ON P.personID = A.adopterID " +
+                "ORDER BY P.personID";
             try (Statement st = con.createStatement();
                  ResultSet rs = st.executeQuery(sql)) {
                 while (rs.next())
@@ -474,6 +585,8 @@ public class MainGUI extends JFrame {
                         rs.getString("email")
                     });
             } catch (SQLException e) { showError(e.getMessage()); }
+            autoIdLabel.setText(String.valueOf(getNextPersonID()));
+            selectedID[0] = -1;
         };
 
         refresh.run();
@@ -481,7 +594,8 @@ public class MainGUI extends JFrame {
         table.getSelectionModel().addListSelectionListener(e -> {
             int row = table.getSelectedRow();
             if (row >= 0) {
-                fID.setText(model.getValueAt(row, 0).toString());
+                selectedID[0] = Integer.parseInt(model.getValueAt(row, 0).toString());
+                autoIdLabel.setText("ID: " + selectedID[0]);
                 fFN.setText(model.getValueAt(row, 1).toString());
                 fLN.setText(model.getValueAt(row, 2).toString());
                 fPH.setText(model.getValueAt(row, 3).toString());
@@ -493,12 +607,51 @@ public class MainGUI extends JFrame {
             }
         });
 
-        return buildSectionPanel(" Adopters", cols, form,
-            e -> { Adopter.insert(con, parseInt(fID), fFN.getText(), fLN.getText(), fPH.getText(), fST.getText(), fCI.getText(), fPR.getText(), fPC.getText(), fEM.getText()); refresh.run(); setStatus("Adopter inserted."); },
-            e -> { Adopter.update(con, parseInt(fID), fFN.getText(), fLN.getText(), fPH.getText(), fST.getText(), fCI.getText(), fPR.getText(), fPC.getText(), fEM.getText()); refresh.run(); setStatus("Adopter updated."); },
-            e -> { Adopter.delete(con, parseInt(fID)); refresh.run(); setStatus("Adopter deleted."); },
-            e -> { refresh.run(); setStatus("Refreshed."); },
-            table
+        Runnable clearForm = () -> {
+            fFN.setText(""); fLN.setText(""); fPH.setText("");
+            fST.setText(""); fCI.setText(""); fPR.setText("");
+            fPC.setText(""); fEM.setText("");
+            selectedID[0] = -1;
+            autoIdLabel.setText(String.valueOf(getNextPersonID()));
+            table.clearSelection();
+        };
+
+        JPanel form = buildForm(new String[]{
+            "Auto Person ID", "First Name", "Last Name",
+            "Phone", "Street", "City",
+            "Province", "Postal Code", "Email"
+        }, new JComponent[]{
+            autoIdLabel, fFN, fLN, fPH, fST, fCI, fPR, fPC, fEM
+        }, 3, 3);
+
+        return buildCrudPanel("Adopters", cols, form, table,
+            e -> {
+                int newID = getNextPersonID();
+                Adopter.insert(con, newID, fFN.getText(), fLN.getText(),
+                               fPH.getText(), fST.getText(), fCI.getText(),
+                               fPR.getText(), fPC.getText(), fEM.getText());
+                refresh.run(); clearForm.run();
+                refreshDashboard(); refreshPersonTable();
+                setStatus("Adopter inserted — ID: " + newID);
+            },
+            e -> {
+                if (selectedID[0] == -1) { showError("Select a row to update."); return; }
+                Adopter.update(con, selectedID[0], fFN.getText(), fLN.getText(),
+                               fPH.getText(), fST.getText(), fCI.getText(),
+                               fPR.getText(), fPC.getText(), fEM.getText());
+                refresh.run(); clearForm.run();
+                refreshDashboard(); refreshPersonTable();
+                setStatus("Adopter updated.");
+            },
+            e -> {
+                if (selectedID[0] == -1) { showError("Select a row to delete."); return; }
+                if (confirmDelete("Adopter", selectedID[0])) {
+                    Adopter.delete(con, selectedID[0]);
+                    refresh.run(); clearForm.run();
+                    refreshDashboard(); refreshPersonTable();
+                    setStatus("Adopter deleted.");
+                }
+            }
         );
     }
 
@@ -507,28 +660,28 @@ public class MainGUI extends JFrame {
     // ══════════════════════════════════════════════
     private JPanel buildAdminPanel() {
         String[] cols = {"Admin ID", "Role", "Username", "Phone", "Email"};
-        DefaultTableModel model = new DefaultTableModel(cols, 0);
+        DefaultTableModel model = new DefaultTableModel(cols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
         JTable table = new JTable(model);
 
-        JTextField fID   = styledField("e.g. 1");
-        JTextField fROLE = styledField("Role");
+        JLabel autoIdLabel = new JLabel("—");
+        autoIdLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        autoIdLabel.setForeground(ACCENT);
+
+        JTextField fROLE = styledField("e.g. Shelter Manager");
         JTextField fUSER = styledField("Username");
         JTextField fPASS = styledField("Password");
         JTextField fPH   = styledField("Phone");
         JTextField fEM   = styledField("Email");
 
-        JPanel form = new JPanel(new GridLayout(2, 3, 10, 10));
-        form.add(labeledField("Admin ID",  fID));
-        form.add(labeledField("Role",      fROLE));
-        form.add(labeledField("Username",  fUSER));
-        form.add(labeledField("Password",  fPASS));
-        form.add(labeledField("Phone",     fPH));
-        form.add(labeledField("Email",     fEM));
+        int[] selectedID = {-1};
 
         Runnable refresh = () -> {
             model.setRowCount(0);
             try (Statement st = con.createStatement();
-                 ResultSet rs = st.executeQuery("SELECT * FROM ADMIN")) {
+                 ResultSet rs = st.executeQuery(
+                         "SELECT * FROM ADMIN ORDER BY adminID")) {
                 while (rs.next())
                     model.addRow(new Object[]{
                         rs.getInt("adminID"),
@@ -538,6 +691,8 @@ public class MainGUI extends JFrame {
                         rs.getString("email")
                     });
             } catch (SQLException e) { showError(e.getMessage()); }
+            autoIdLabel.setText(String.valueOf(getNextAdminID()));
+            selectedID[0] = -1;
         };
 
         refresh.run();
@@ -545,20 +700,57 @@ public class MainGUI extends JFrame {
         table.getSelectionModel().addListSelectionListener(e -> {
             int row = table.getSelectedRow();
             if (row >= 0) {
-                fID.setText(model.getValueAt(row, 0).toString());
+                selectedID[0] = Integer.parseInt(model.getValueAt(row, 0).toString());
+                autoIdLabel.setText("ID: " + selectedID[0]);
                 fROLE.setText(model.getValueAt(row, 1).toString());
                 fUSER.setText(model.getValueAt(row, 2).toString());
-                fPH.setText(model.getValueAt(row, 3).toString());
-                fEM.setText(model.getValueAt(row, 4).toString());
+                fPH.setText(  model.getValueAt(row, 3).toString());
+                fEM.setText(  model.getValueAt(row, 4).toString());
+                fPASS.setText("");
             }
         });
 
-        return buildSectionPanel(" Admins", cols, form,
-            e -> { Admin.insert(con, parseInt(fID), fROLE.getText(), fUSER.getText(), fPASS.getText(), fPH.getText(), fEM.getText()); refresh.run(); setStatus("Admin inserted."); },
-            e -> { Admin.update(con, parseInt(fID), fROLE.getText(), fUSER.getText(), fPASS.getText(), fPH.getText(), fEM.getText()); refresh.run(); setStatus("Admin updated."); },
-            e -> { Admin.delete(con, parseInt(fID)); refresh.run(); setStatus("Admin deleted."); },
-            e -> { refresh.run(); setStatus("Refreshed."); },
-            table
+        Runnable clearForm = () -> {
+            fROLE.setText(""); fUSER.setText(""); fPASS.setText("");
+            fPH.setText(""); fEM.setText("");
+            selectedID[0] = -1;
+            autoIdLabel.setText(String.valueOf(getNextAdminID()));
+            table.clearSelection();
+        };
+
+        JPanel form = buildForm(new String[]{
+            "Auto Admin ID", "Role", "Username",
+            "Password", "Phone", "Email"
+        }, new JComponent[]{
+            autoIdLabel, fROLE, fUSER, fPASS, fPH, fEM
+        }, 2, 3);
+
+        return buildCrudPanel("Admins", cols, form, table,
+            e -> {
+                int newID = getNextAdminID();
+                Admin.insert(con, newID, fROLE.getText(), fUSER.getText(),
+                             fPASS.getText(), fPH.getText(), fEM.getText());
+                refresh.run(); clearForm.run();
+                refreshDashboard();
+                setStatus("Admin inserted — ID: " + newID);
+            },
+            e -> {
+                if (selectedID[0] == -1) { showError("Select a row to update."); return; }
+                Admin.update(con, selectedID[0], fROLE.getText(), fUSER.getText(),
+                             fPASS.getText(), fPH.getText(), fEM.getText());
+                refresh.run(); clearForm.run();
+                refreshDashboard();
+                setStatus("Admin updated.");
+            },
+            e -> {
+                if (selectedID[0] == -1) { showError("Select a row to delete."); return; }
+                if (confirmDelete("Admin", selectedID[0])) {
+                    Admin.delete(con, selectedID[0]);
+                    refresh.run(); clearForm.run();
+                    refreshDashboard();
+                    setStatus("Admin deleted.");
+                }
+            }
         );
     }
 
@@ -567,24 +759,26 @@ public class MainGUI extends JFrame {
     // ══════════════════════════════════════════════
     private JPanel buildShelterPanel() {
         String[] cols = {"Shelter ID", "Name", "Location", "Capacity"};
-        DefaultTableModel model = new DefaultTableModel(cols, 0);
+        DefaultTableModel model = new DefaultTableModel(cols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
         JTable table = new JTable(model);
 
-        JTextField fID  = styledField("e.g. 1");
+        JLabel autoIdLabel = new JLabel("—");
+        autoIdLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        autoIdLabel.setForeground(ACCENT);
+
         JTextField fNM  = styledField("Shelter Name");
         JTextField fLOC = styledField("Location");
-        JTextField fCAP = styledField("Capacity");
+        JTextField fCAP = styledField("e.g. 50");
 
-        JPanel form = new JPanel(new GridLayout(1, 4, 10, 10));
-        form.add(labeledField("Shelter ID", fID));
-        form.add(labeledField("Name",       fNM));
-        form.add(labeledField("Location",   fLOC));
-        form.add(labeledField("Capacity",   fCAP));
+        int[] selectedID = {-1};
 
         Runnable refresh = () -> {
             model.setRowCount(0);
             try (Statement st = con.createStatement();
-                 ResultSet rs = st.executeQuery("SELECT * FROM SHELTER")) {
+                 ResultSet rs = st.executeQuery(
+                         "SELECT * FROM SHELTER ORDER BY shelterID")) {
                 while (rs.next())
                     model.addRow(new Object[]{
                         rs.getInt("shelterID"),
@@ -593,6 +787,8 @@ public class MainGUI extends JFrame {
                         rs.getInt("capacity")
                     });
             } catch (SQLException e) { showError(e.getMessage()); }
+            autoIdLabel.setText(String.valueOf(getNextShelterID()));
+            selectedID[0] = -1;
         };
 
         refresh.run();
@@ -600,19 +796,53 @@ public class MainGUI extends JFrame {
         table.getSelectionModel().addListSelectionListener(e -> {
             int row = table.getSelectedRow();
             if (row >= 0) {
-                fID.setText(model.getValueAt(row, 0).toString());
-                fNM.setText(model.getValueAt(row, 1).toString());
+                selectedID[0] = Integer.parseInt(model.getValueAt(row, 0).toString());
+                autoIdLabel.setText("ID: " + selectedID[0]);
+                fNM.setText( model.getValueAt(row, 1).toString());
                 fLOC.setText(model.getValueAt(row, 2).toString());
                 fCAP.setText(model.getValueAt(row, 3).toString());
             }
         });
 
-        return buildSectionPanel(" Shelters", cols, form,
-            e -> { Shelter.insert(con, parseInt(fID), fNM.getText(), fLOC.getText(), parseInt(fCAP)); refresh.run(); setStatus("Shelter inserted."); },
-            e -> { Shelter.update(con, parseInt(fID), fNM.getText(), fLOC.getText(), parseInt(fCAP)); refresh.run(); setStatus("Shelter updated."); },
-            e -> { Shelter.delete(con, parseInt(fID)); refresh.run(); setStatus("Shelter deleted."); },
-            e -> { refresh.run(); setStatus("Refreshed."); },
-            table
+        Runnable clearForm = () -> {
+            fNM.setText(""); fLOC.setText(""); fCAP.setText("");
+            selectedID[0] = -1;
+            autoIdLabel.setText(String.valueOf(getNextShelterID()));
+            table.clearSelection();
+        };
+
+        JPanel form = buildForm(new String[]{
+            "Auto Shelter ID", "Name", "Location", "Capacity"
+        }, new JComponent[]{
+            autoIdLabel, fNM, fLOC, fCAP
+        }, 1, 4);
+
+        return buildCrudPanel("Shelters", cols, form, table,
+            e -> {
+                int newID = getNextShelterID();
+                Shelter.insert(con, newID, fNM.getText(),
+                               fLOC.getText(), parseInt(fCAP));
+                refresh.run(); clearForm.run();
+                refreshDashboard();
+                setStatus("Shelter inserted — ID: " + newID);
+            },
+            e -> {
+                if (selectedID[0] == -1) { showError("Select a row to update."); return; }
+                Shelter.update(con, selectedID[0], fNM.getText(),
+                               fLOC.getText(), parseInt(fCAP));
+                refresh.run(); clearForm.run();
+                refreshDashboard();
+                setStatus("Shelter updated.");
+            },
+            e -> {
+                if (selectedID[0] == -1) { showError("Select a row to delete."); return; }
+                if (confirmDelete("Shelter", selectedID[0])) {
+                    Shelter.delete(con, selectedID[0]);
+                    refresh.run(); clearForm.run();
+                    refreshDashboard();
+                    setStatus("Shelter deleted.");
+                }
+            }
         );
     }
 
@@ -620,35 +850,33 @@ public class MainGUI extends JFrame {
     //  ANIMAL PANEL
     // ══════════════════════════════════════════════
     private JPanel buildAnimalPanel() {
-        String[] cols = {"ID", "Name", "Species", "Breed", "Rescue Date", "Gender", "Health", "Status", "Shelter ID"};
-        DefaultTableModel model = new DefaultTableModel(cols, 0);
+        String[] cols = {"ID", "Name", "Species", "Breed",
+                         "Rescue Date", "Gender", "Health", "Status", "Shelter ID"};
+        DefaultTableModel model = new DefaultTableModel(cols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
         JTable table = new JTable(model);
 
-        JTextField fID  = styledField("e.g. 1");
+        JLabel autoIdLabel = new JLabel("—");
+        autoIdLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        autoIdLabel.setForeground(ACCENT);
+
         JTextField fNM  = styledField("Name");
-        JTextField fSP  = styledField("Species");
+        JTextField fSP  = styledField("e.g. Dog");
         JTextField fBR  = styledField("Breed");
         JTextField fRD  = styledField("YYYY-MM-DD");
-        JTextField fGN  = styledField("M/F/U");
+        JTextField fGN  = styledField("M / F / U");
         JTextField fHS  = styledField("Health Status");
-        JTextField fAS  = styledField("Available/Adopted");
+        JTextField fAS  = styledField("Available / Adopted");
         JTextField fSID = styledField("Shelter ID");
 
-        JPanel form = new JPanel(new GridLayout(3, 3, 10, 10));
-        form.add(labeledField("Animal ID",      fID));
-        form.add(labeledField("Name",           fNM));
-        form.add(labeledField("Species",        fSP));
-        form.add(labeledField("Breed",          fBR));
-        form.add(labeledField("Rescue Date",    fRD));
-        form.add(labeledField("Gender",         fGN));
-        form.add(labeledField("Health Status",  fHS));
-        form.add(labeledField("Adoption Status",fAS));
-        form.add(labeledField("Shelter ID",     fSID));
+        int[] selectedID = {-1};
 
         Runnable refresh = () -> {
             model.setRowCount(0);
             try (Statement st = con.createStatement();
-                 ResultSet rs = st.executeQuery("SELECT * FROM ANIMAL")) {
+                 ResultSet rs = st.executeQuery(
+                         "SELECT * FROM ANIMAL ORDER BY animalID")) {
                 while (rs.next())
                     model.addRow(new Object[]{
                         rs.getInt("animalID"),
@@ -662,6 +890,8 @@ public class MainGUI extends JFrame {
                         rs.getInt("shelterID")
                     });
             } catch (SQLException e) { showError(e.getMessage()); }
+            autoIdLabel.setText(String.valueOf(getNextAnimalID()));
+            selectedID[0] = -1;
         };
 
         refresh.run();
@@ -669,37 +899,194 @@ public class MainGUI extends JFrame {
         table.getSelectionModel().addListSelectionListener(e -> {
             int row = table.getSelectedRow();
             if (row >= 0) {
-                fID.setText(model.getValueAt(row, 0).toString());
-                fNM.setText(model.getValueAt(row, 1).toString());
-                fSP.setText(model.getValueAt(row, 2).toString());
-                fBR.setText(model.getValueAt(row, 3) != null ? model.getValueAt(row, 3).toString() : "");
-                fRD.setText(model.getValueAt(row, 4).toString());
-                fGN.setText(model.getValueAt(row, 5) != null ? model.getValueAt(row, 5).toString() : "");
-                fHS.setText(model.getValueAt(row, 6) != null ? model.getValueAt(row, 6).toString() : "");
-                fAS.setText(model.getValueAt(row, 7) != null ? model.getValueAt(row, 7).toString() : "");
+                selectedID[0] = Integer.parseInt(model.getValueAt(row, 0).toString());
+                autoIdLabel.setText("ID: " + selectedID[0]);
+                fNM.setText( model.getValueAt(row, 1).toString());
+                fSP.setText( model.getValueAt(row, 2).toString());
+                fBR.setText( model.getValueAt(row, 3) != null ? model.getValueAt(row, 3).toString() : "");
+                fRD.setText( model.getValueAt(row, 4).toString());
+                fGN.setText( model.getValueAt(row, 5) != null ? model.getValueAt(row, 5).toString() : "");
+                fHS.setText( model.getValueAt(row, 6) != null ? model.getValueAt(row, 6).toString() : "");
+                fAS.setText( model.getValueAt(row, 7) != null ? model.getValueAt(row, 7).toString() : "");
                 fSID.setText(model.getValueAt(row, 8).toString());
             }
         });
 
-        return buildSectionPanel(" Animals", cols, form,
+        Runnable clearForm = () -> {
+            fNM.setText(""); fSP.setText(""); fBR.setText("");
+            fRD.setText(""); fGN.setText(""); fHS.setText("");
+            fAS.setText(""); fSID.setText("");
+            selectedID[0] = -1;
+            autoIdLabel.setText(String.valueOf(getNextAnimalID()));
+            table.clearSelection();
+        };
+
+        JPanel form = buildForm(new String[]{
+            "Auto Animal ID", "Name", "Species",
+            "Breed", "Rescue Date", "Gender",
+            "Health Status", "Adoption Status", "Shelter ID"
+        }, new JComponent[]{
+            autoIdLabel, fNM, fSP, fBR, fRD, fGN, fHS, fAS, fSID
+        }, 3, 3);
+
+        return buildCrudPanel("Animals", cols, form, table,
             e -> {
                 try {
-                    Animal.insert(con, parseInt(fID), fNM.getText(), fSP.getText(), fBR.getText(),
-                        Date.valueOf(fRD.getText()), fGN.getText(), fHS.getText(), fAS.getText(), parseInt(fSID));
-                    refresh.run(); setStatus("Animal inserted.");
-                } catch (IllegalArgumentException ex) { showError("Invalid date format. Use YYYY-MM-DD"); }
+                    int newID = getNextAnimalID();
+                    Animal.insert(con, newID, fNM.getText(), fSP.getText(),
+                                  fBR.getText(), Date.valueOf(fRD.getText()),
+                                  fGN.getText(), fHS.getText(),
+                                  fAS.getText(), parseInt(fSID));
+                    refresh.run(); clearForm.run();
+                    refreshDashboard();
+                    setStatus("Animal inserted — ID: " + newID);
+                } catch (IllegalArgumentException ex) {
+                    showError("Invalid date. Use format: YYYY-MM-DD");
+                }
             },
             e -> {
+                if (selectedID[0] == -1) { showError("Select a row to update."); return; }
                 try {
-                    Animal.update(con, parseInt(fID), fNM.getText(), fSP.getText(), fBR.getText(),
-                        Date.valueOf(fRD.getText()), fGN.getText(), fHS.getText(), fAS.getText(), parseInt(fSID));
-                    refresh.run(); setStatus("Animal updated.");
-                } catch (IllegalArgumentException ex) { showError("Invalid date format. Use YYYY-MM-DD"); }
+                    Animal.update(con, selectedID[0], fNM.getText(), fSP.getText(),
+                                  fBR.getText(), Date.valueOf(fRD.getText()),
+                                  fGN.getText(), fHS.getText(),
+                                  fAS.getText(), parseInt(fSID));
+                    refresh.run(); clearForm.run();
+                    refreshDashboard();
+                    setStatus("Animal updated.");
+                } catch (IllegalArgumentException ex) {
+                    showError("Invalid date. Use format: YYYY-MM-DD");
+                }
             },
-            e -> { Animal.delete(con, parseInt(fID)); refresh.run(); setStatus("Animal deleted."); },
-            e -> { refresh.run(); setStatus("Refreshed."); },
-            table
+            e -> {
+                if (selectedID[0] == -1) { showError("Select a row to delete."); return; }
+                if (confirmDelete("Animal", selectedID[0])) {
+                    Animal.delete(con, selectedID[0]);
+                    refresh.run(); clearForm.run();
+                    refreshDashboard();
+                    setStatus("Animal deleted.");
+                }
+            }
         );
+    }
+
+    // ══════════════════════════════════════════════
+    //  GENERIC CRUD PANEL BUILDER
+    // ══════════════════════════════════════════════
+    private JPanel buildCrudPanel(String title, String[] columns,
+                                   JPanel formPanel, JTable table,
+                                   ActionListener onInsert,
+                                   ActionListener onUpdate,
+                                   ActionListener onDelete) {
+        JPanel root = new JPanel(new BorderLayout(0, 0));
+        root.setBackground(BG_DARK);
+
+        // Header
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(BG_DARK);
+        header.setBorder(BorderFactory.createEmptyBorder(22, 24, 12, 24));
+        JLabel ttl = new JLabel(title);
+        ttl.setFont(FONT_TITLE);
+        ttl.setForeground(TEXT_PRIMARY);
+        header.add(ttl, BorderLayout.WEST);
+        root.add(header, BorderLayout.NORTH);
+
+        // Table
+        styleTable(table);
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.setBackground(BG_CARD);
+        scroll.getViewport().setBackground(BG_CARD);
+        scroll.setBorder(BorderFactory.createLineBorder(BORDER_COLOR));
+
+        JPanel tableWrapper = new JPanel(new BorderLayout());
+        tableWrapper.setBackground(BG_DARK);
+        tableWrapper.setBorder(BorderFactory.createEmptyBorder(0, 24, 12, 24));
+        tableWrapper.add(scroll);
+        root.add(tableWrapper, BorderLayout.CENTER);
+
+        // Form
+        formPanel.setBackground(BG_CARD);
+        formPanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(BORDER_COLOR),
+            BorderFactory.createEmptyBorder(14, 14, 14, 14)
+        ));
+
+        // Buttons
+        JPanel btnPanel = new JPanel(new GridLayout(3, 1, 0, 8));
+        btnPanel.setBackground(BG_DARK);
+        btnPanel.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
+
+        JButton insBtn = accentBtn("Insert", SUCCESS);
+        JButton updBtn = accentBtn("Update", ACCENT);
+        JButton delBtn = accentBtn("Delete", DANGER);
+
+        insBtn.addActionListener(onInsert);
+        updBtn.addActionListener(onUpdate);
+        delBtn.addActionListener(onDelete);
+
+        btnPanel.add(insBtn);
+        btnPanel.add(updBtn);
+        btnPanel.add(delBtn);
+
+        JPanel bottom = new JPanel(new BorderLayout(0, 0));
+        bottom.setBackground(BG_DARK);
+        bottom.setBorder(BorderFactory.createEmptyBorder(0, 24, 22, 24));
+        bottom.add(formPanel, BorderLayout.CENTER);
+        bottom.add(btnPanel,  BorderLayout.EAST);
+        root.add(bottom, BorderLayout.SOUTH);
+
+        return root;
+    }
+
+    // ══════════════════════════════════════════════
+    //  GENERIC FORM BUILDER
+    // ══════════════════════════════════════════════
+    private JPanel buildForm(String[] labels, JComponent[] fields,
+                              int rows, int cols) {
+        JPanel form = new JPanel(new GridLayout(rows, cols, 12, 10));
+        form.setOpaque(false);
+        for (int i = 0; i < labels.length; i++) {
+            JPanel cell = new JPanel(new BorderLayout(0, 4));
+            cell.setOpaque(false);
+            JLabel lbl = new JLabel(labels[i]);
+            lbl.setFont(FONT_SMALL);
+            lbl.setForeground(TEXT_MUTED);
+            cell.add(lbl,      BorderLayout.NORTH);
+            cell.add(fields[i], BorderLayout.CENTER);
+            form.add(cell);
+        }
+        // Fill remaining grid cells if labels don't fill them
+        int remainder = (rows * cols) - labels.length;
+        for (int i = 0; i < remainder; i++) {
+            JPanel empty = new JPanel();
+            empty.setOpaque(false);
+            form.add(empty);
+        }
+        return form;
+    }
+
+    // ══════════════════════════════════════════════
+    //  AUTO ID GENERATORS  (MAX + 1, no recycling)
+    // ══════════════════════════════════════════════
+    private int getNextPersonID() {
+        return maxPlusOne("SELECT NVL(MAX(personID), 0) + 1 FROM PERSON");
+    }
+    private int getNextAdminID() {
+        return maxPlusOne("SELECT NVL(MAX(adminID), 0) + 1 FROM ADMIN");
+    }
+    private int getNextShelterID() {
+        return maxPlusOne("SELECT NVL(MAX(shelterID), 0) + 1 FROM SHELTER");
+    }
+    private int getNextAnimalID() {
+        return maxPlusOne("SELECT NVL(MAX(animalID), 0) + 1 FROM ANIMAL");
+    }
+
+    private int maxPlusOne(String sql) {
+        try (Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            if (rs.next()) return rs.getInt(1);
+        } catch (SQLException e) { /* ignore */ }
+        return 1;
     }
 
     // ══════════════════════════════════════════════
@@ -709,7 +1096,7 @@ public class MainGUI extends JFrame {
         table.setBackground(BG_CARD);
         table.setForeground(TEXT_PRIMARY);
         table.setFont(FONT_BODY);
-        table.setRowHeight(32);
+        table.setRowHeight(30);
         table.setShowGrid(false);
         table.setIntercellSpacing(new Dimension(0, 0));
         table.setSelectionBackground(new Color(99, 102, 241, 80));
@@ -718,17 +1105,17 @@ public class MainGUI extends JFrame {
         table.getTableHeader().setBackground(BG_PANEL);
         table.getTableHeader().setForeground(TEXT_MUTED);
         table.getTableHeader().setFont(FONT_HEADER);
-        table.getTableHeader().setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_COLOR));
+        table.getTableHeader().setBorder(
+            BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_COLOR));
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
-        // Alternating row color
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
-            @Override
             public Component getTableCellRendererComponent(JTable t, Object val,
                     boolean sel, boolean foc, int row, int col) {
                 super.getTableCellRendererComponent(t, val, sel, foc, row, col);
-                setBackground(sel ? new Color(99, 102, 241, 80)
-                                  : row % 2 == 0 ? BG_CARD : new Color(44, 44, 48));
+                setBackground(sel
+                    ? new Color(99, 102, 241, 80)
+                    : row % 2 == 0 ? BG_CARD : new Color(44, 44, 48));
                 setForeground(TEXT_PRIMARY);
                 setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
                 return this;
@@ -750,23 +1137,12 @@ public class MainGUI extends JFrame {
         return f;
     }
 
-    private JPanel labeledField(String label, JTextField field) {
-        JPanel p = new JPanel(new BorderLayout(0, 4));
-        p.setOpaque(false);
-        JLabel lbl = new JLabel(label);
-        lbl.setFont(FONT_SMALL);
-        lbl.setForeground(TEXT_MUTED);
-        p.add(lbl,   BorderLayout.NORTH);
-        p.add(field, BorderLayout.CENTER);
-        return p;
-    }
-
     private JButton accentBtn(String text, Color color) {
         JButton btn = new JButton(text);
         btn.setFont(FONT_BTN);
         btn.setBackground(color);
         btn.setForeground(Color.WHITE);
-        btn.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        btn.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
         btn.setFocusPainted(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.addMouseListener(new MouseAdapter() {
@@ -781,9 +1157,17 @@ public class MainGUI extends JFrame {
         catch (NumberFormatException e) { return 0; }
     }
 
-    private int parseInt(int val) { return val; }
+    private boolean confirmDelete(String entity, int id) {
+        int r = JOptionPane.showConfirmDialog(this,
+            "Delete " + entity + " with ID " + id + "?\nThis cannot be undone.",
+            "Confirm Delete",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE);
+        return r == JOptionPane.YES_OPTION;
+    }
 
     private void showError(String msg) {
-        JOptionPane.showMessageDialog(this, msg, "Error", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(this, msg, "Error",
+            JOptionPane.ERROR_MESSAGE);
     }
 }
